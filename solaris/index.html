@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#040810">
+<title>Solaris 2 · Atlas del sistema solar</title>
+<meta name="description" content="Explora 486 cuerpos del sistema solar en 3D. Visita los ocho planetas, sus lunas y los cinturones de asteroides y de Kuiper.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Solaris">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" type="image/png" href="./assets/solaris.png">
+<link rel="apple-touch-icon" sizes="180x180" href="./assets/solaris.png">
+<link rel="stylesheet" href="./styles.css">
+<link rel="modulepreload" href="./assets/three.core.js">
+<link rel="modulepreload" href="./assets/three.module.js">
+</head>
+<body>
+<canvas id="space" aria-label="Sistema solar en 3D. Arrastra para girar, ajusta el zoom o elige un destino." tabindex="0"></canvas>
+<canvas id="dissolve" hidden></canvas>
+<div id="shade"></div>
+<div id="marks"></div>
+<div id="interface">
+ <header>
+  <button class="brand" id="home" aria-label="Sistema interior" data-tip="Volver al sistema interior  ·  H">
+   <svg width="44" height="44" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+    <circle cx="24" cy="24" r="14.5" fill="currentColor"/>
+    <path d="M6 35.5C12 36 35 23 42 13" stroke="#0b1019" stroke-width="3.9"/>
+    <ellipse cx="24" cy="24" rx="25" ry="7.1" transform="rotate(-33 24 24)" stroke="currentColor" stroke-width="1.5"/>
+    <circle cx="38" cy="6" r="2.5" fill="#F7BD73"/>
+   </svg><span>SOLARIS</span>
+  </button>
+  <div id="modes" class="glass" role="group" aria-label="Modo de cámara">
+   <button id="orbit" aria-pressed="true" data-tip="Girar alrededor de un cuerpo  ·  O"><i data-icon="Orbit"></i>Órbita</button>
+   <button id="free" aria-pressed="false" data-tip="Volar libremente  ·  F"><i data-icon="Navigation"></i>Vuelo libre</button>
+  </div>
+  <div class="tools">
+   <button id="sound" class="dot glass" aria-label="Sonido ambiental" aria-pressed="false" data-tip="Sonido ambiental  ·  M"><i data-icon="VolumeX"></i></button>
+   <button id="layers" class="dot glass" aria-label="Capas" data-tip="Capas" data-pop="appearance"><i data-icon="Layers"></i></button>
+   <button id="help" class="dot glass" aria-label="Controles y créditos" data-tip="Controles y créditos  ·  ?"><i data-icon="CircleHelp"></i></button>
+   <button id="full" class="dot glass" aria-label="Pantalla completa" data-tip="Pantalla completa"><i data-icon="Maximize"></i></button>
+  </div>
+ </header>
+ <div id="atlasbar">
+  <button id="explore" class="glass" data-pop="destinations" aria-label="Abrir el atlas" data-tip="Explorar el sistema solar · G"><i data-icon="Telescope"></i><span>Explorar</span></button>
+  <button id="family" class="glass" hidden><i data-icon="Orbit"></i><span id="familyText"></span></button>
+ </div>
+ <div id="freeGuide" hidden class="glass"><span class="keyHint"><b>W A S D</b> Mover <b>Q E</b> Bajar / subir <b>Mayús</b> Acelerar</span><span class="touchHint">Arrastra para mirar · Mantén las flechas para volar</span></div>
+ <div id="rail">
+  <div class="zoom glass">
+   <button id="plus" data-tip="Acercar  ·  +" aria-label="Acercar"><i data-icon="Plus"></i></button>
+   <div></div>
+   <button id="minus" data-tip="Alejar  ·  −" aria-label="Alejar"><i data-icon="Minus"></i></button>
+  </div>
+  <button id="reset" class="dot glass" data-tip="Restaurar cámara  ·  R" aria-label="Restaurar cámara"><i data-icon="Scan"></i></button>
+  <button id="hide" class="dot glass" data-tip="Ocultar controles  ·  I" aria-label="Ocultar controles"><i data-icon="Eye"></i></button>
+ </div>
+ <div class="thrust" id="touchFlight" hidden>
+   <button class="dot glass" id="thrust" aria-label="Avanzar"><i data-icon="ArrowUp"></i></button>
+   <button class="dot glass" id="brake" aria-label="Retroceder"><i data-icon="ArrowDown"></i></button>
+ </div>
+ <footer>
+  <div id="focusbox">
+   <div class="eyebrow" id="category">Vista general</div>
+   <div class="titleRow">
+    <button id="destination" data-pop="destinations" aria-label="Elegir destino" data-tip="Elegir destino  ·  G"><span id="title">Sistema interior</span><i data-icon="ChevronDown"></i></button>
+    <button id="info" aria-label="Información del cuerpo" data-pop="facts" data-tip="Abrir ficha" hidden><i data-icon="Info"></i></button>
+   </div>
+  </div>
+  <section class="glass" id="transport" aria-label="Tiempo simulado">
+   <button id="slower" aria-label="Disminuir velocidad" data-tip="Más lento  ·  ["><i data-icon="Rewind"></i></button>
+   <button id="pause" aria-label="Pausa" data-tip="Pausa  ·  Espacio"><i data-icon="Pause"></i></button>
+   <button id="faster" aria-label="Aumentar velocidad" data-tip="Más rápido  ·  ]"><i data-icon="FastForward"></i></button>
+   <span class="divide"></span>
+   <button id="speed" aria-label="Cambiar velocidad" data-pop="speeds"><span id="rate">1 hora</span><span class="units">/ s</span><i data-icon="ChevronUp"></i></button>
+  </section>
+  <button id="tour" class="glass" data-tip="Iniciar visita guiada  ·  T"><i data-icon="Play"></i><span>Recorrido</span></button>
+ </footer>
+ <section id="appearance" class="panel glass" hidden>
+  <div class="sectionTitle">Capas<button aria-label="Cerrar" class="close"><i data-icon="X"></i></button></div>
+  <div id="switches"></div>
+  <p class="caption">Los tamaños y las separaciones se ajustan para que puedas distinguir los cuerpos.</p>
+ </section>
+ <section id="destinations" class="panel glass" hidden>
+  <div class="sectionTitle">Atlas solar<button aria-label="Cerrar" class="close"><i data-icon="X"></i></button></div>
+  <label class="search"><i data-icon="LocateFixed"></i><input id="search" type="search" spellcheck="false" autocomplete="off" aria-label="Buscar en todo el atlas" placeholder="Busca entre 486 cuerpos"></label>
+  <div id="tabs">
+   <button id="tab-main" data-catalog="main">Sistema</button>
+   <button id="tab-moon" data-catalog="moon">Lunas</button>
+   <button id="tab-belts" data-catalog="belts">Cinturones</button>
+  </div>
+  <div id="moonbar" hidden><select aria-label="Lunas por planeta" id="parent"></select><button id="overview">Ver órbitas<i data-icon="ArrowUpRight"></i></button></div>
+  <nav id="places" aria-label="Destinos"></nav>
+ </section>
+ <section id="speeds" class="panel glass" hidden>
+  <div class="sectionTitle">Tiempo por segundo<button aria-label="Cerrar" class="close"><i data-icon="X"></i></button></div>
+  <div id="rates"></div>
+ </section>
+ <section id="facts" class="panel glass" hidden></section>
+</div>
+<div id="tourControls" class="glass" hidden>
+ <button id="back" aria-label="Anterior"><i data-icon="ChevronLeft"></i></button>
+ <button id="tourPause" aria-label="Pausar recorrido"><i data-icon="Pause"></i></button>
+ <button id="next" aria-label="Siguiente"><i data-icon="ChevronRight"></i></button>
+ <span class="divide"></span><button id="endTour"><i data-icon="X"></i>Salir</button>
+</div>
+<div id="hint" role="status" hidden></div>
+<dialog id="manual" class="glass">
+ <div class="sectionTitle"><span>Explorar Solaris</span><button class="close" aria-label="Cerrar"><i data-icon="X"></i></button></div>
+ <div class="manualText">
+ <h3>Encuentra un mundo</h3>
+ <p>En <b>Explorar</b> puedes buscar por nombre, designación provisional o número del JPL. En <b>Lunas</b>, elige un planeta y toca <b>Ver órbitas</b> para ver su sistema. En <b>Cinturones</b> puedes cruzar el cinturón principal o viajar más allá de Neptuno.</p>
+ <h3>Órbita</h3>
+ <p>Arrastra para rodear un cuerpo y usa dos dedos o la rueda para acercarte. Toca un objeto o su nombre para seguirlo. En el límite de acercamiento la cámara se inclina hacia el horizonte. Al alejarte de una luna verás su planeta y después el sistema solar.</p>
+ <h3>Vuelo libre</h3>
+ <p>Arrastra para mirar alrededor. Usa <b>W A S D</b> para volar, <b>Q</b> para bajar y <b>E</b> para subir. Mantén <b>Mayús</b> para acelerar. En pantalla táctil, mantén pulsadas las flechas. El vuelo se ralentiza cerca de la superficie.</p>
+ <div class="shortcuts">
+  <span>Órbita / Vuelo libre</span><b>O / F</b>
+  <span>Interior / Ocho planetas</span><b>H / 0</b>
+  <span>Sol / Mercurio a Neptuno</span><b>1 / 2–9</b>
+  <span>Explorar / Lunas</span><b>G / L</b>
+  <span>Cinturón / Vista lejana</span><b>B / K</b>
+  <span>Pausa / Continuar</span><b>Espacio</b>
+  <span>Más lento / Más rápido</span><b>[ &nbsp; ]</b>
+  <span>Ocultar o mostrar controles</span><b>I</b>
+  <span>Restaurar la cámara</span><b>R</b>
+  <span>Recorrido / Sonido</span><b>T / M</b>
+  <span>Volver a la vista interactiva</span><b>Esc</b>
+ </div>
+ <details><summary>Cómo se construyó el modelo y créditos</summary>
+  <p>Los tamaños, las distancias, las fases iniciales y la rotación se ajustan para facilitar la exploración. Las órbitas usan periodos medios y conservan el sentido de giro. Las excentricidades, inclinaciones y planos se simplifican. La escena no predice posiciones ni eclipses en una fecha concreta. Los granos de ambos cinturones son ilustrativos.</p>
+  <p>El catálogo contiene 455 satélites de planetas y los cinco de Plutón. Cada uno se puede seleccionar. Solo se dibujan los nombres y las órbitas más relevantes de cada vista. La ficha distingue los mapas de misiones de los relieves generados. Se completan artísticamente las regiones sin cobertura. El sonido es sintético.</p>
+  <p>Datos del JPL en las tablas de <a href="https://ssd.jpl.nasa.gov/sats/elem/" target="_blank" rel="noopener">elementos orbitales</a> y <a href="https://ssd.jpl.nasa.gov/sats/phys_par/" target="_blank" rel="noopener">parámetros físicos</a>, y en la <a href="https://ssd.jpl.nasa.gov/tools/sbdb_lookup.html" target="_blank" rel="noopener">base de cuerpos menores</a>. Para Puck se usa una sola entrada, URA184. Mapas adicionales de NASA, JPL-Caltech, USGS Astrogeology, Voyager, Galileo, Dawn, Cassini, New Horizons, NASA/JPL-Caltech/UCLA/MPS/DLR/IDA, y <a href="https://maps.jpl.nasa.gov/tmaps/" target="_blank" rel="noopener">David Seal</a>. La coloración y el relieve son interpretativos.</p>
+  <p>Mapas de planetas, la Luna, el Sol y el fondo estelar de <a href="https://www.solarsystemscope.com/textures/" target="_blank" rel="noopener">Solar System Scope</a> bajo la licencia <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Mapas redimensionados, comprimidos y sombreados. Datos de <a href="https://nssdc.gsfc.nasa.gov/planetary/factsheet/" target="_blank" rel="noopener">NASA Planetary Fact Sheet</a> y <a href="https://science.nasa.gov/sun/facts/" target="_blank" rel="noopener">Sun facts</a>.</p>
+  <p>Altimetría lunar de <a href="https://svs.gsfc.nasa.gov/4720/" target="_blank" rel="noopener">NASA’s Scientific Visualization Studio</a> y del equipo de LRO/LOLA. Relieve de Marte de <a href="https://pds-geosciences.wustl.edu/missions/mgs/megdr.html" target="_blank" rel="noopener">NASA’s MGS MOLA team</a> a través del nodo de geociencias PDS. Relieve exagerado para facilitar la lectura.</p>
+  <p>Motor Three.js, iconos de Lucide y tipografía Manrope. Consulta las <a href="./assets/notices.txt" rel="noopener" target="_blank">licencias</a>.</p>
+ </details>
+ </div>
+</dialog>
+<div id="boot" role="status"><strong>SOLARIS</strong><div class="load"></div></div>
+<script type="module" src="./viewer.js"></script>
+</body>
+</html>
